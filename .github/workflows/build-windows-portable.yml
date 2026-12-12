@@ -20,34 +20,43 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Show repository files
+      - name: Show environment
         shell: pwsh
         run: |
-          Write-Host "Repository contents:"
-          Get-ChildItem -Force
-          Write-Host "Python version:"
           python --version
+          Write-Host "Building Windows x64"
 
-      - name: Build portable package
+      - name: Build GUI with PyInstaller
         shell: pwsh
         run: |
-          if (Test-Path "build.py") {
-            python build.py
-          }
-          elseif (Test-Path "pyproject.toml") {
-            python -m pip install .
-          }
-          else {
-            Write-Host "Build entry point not found."
-            exit 1
+          python build.py --build pyinstaller --copy_backend
+
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          if (!(Test-Path "dist")) {
+            throw "dist folder was not created"
           }
 
-      - name: Upload build output
+          $exe = Get-ChildItem "dist" -Filter "*.exe" -Recurse
+
+          if (!$exe) {
+            throw "No executable was created"
+          }
+
+          Write-Host "Found executable:"
+          $exe | ForEach-Object {
+            Write-Host $_.FullName
+          }
+
+          Write-Host "Build contents:"
+          Get-ChildItem "dist" -Recurse |
+            Select-Object FullName
+
+      - name: Upload portable build
         uses: actions/upload-artifact@v4
         with:
-          name: Lackluster-Windows-Portable
-          path: |
-            dist/**
-            build/**
+          name: Lackluster-Windows-Portable-Test
+          path: dist/**
           if-no-files-found: error
           retention-days: 7
