@@ -1,0 +1,53 @@
+
+name: Build Windows Portable
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Show repository files
+        shell: pwsh
+        run: |
+          Write-Host "Repository contents:"
+          Get-ChildItem -Force
+          Write-Host "Python version:"
+          python --version
+
+      - name: Build portable package
+        shell: pwsh
+        run: |
+          if (Test-Path "build.py") {
+            python build.py
+          }
+          elseif (Test-Path "pyproject.toml") {
+            python -m pip install .
+          }
+          else {
+            Write-Host "Build entry point not found."
+            exit 1
+          }
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lackluster-Windows-Portable
+          path: |
+            dist/**
+            build/**
+          if-no-files-found: error
+          retention-days: 7
